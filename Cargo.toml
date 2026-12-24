@@ -2,9 +2,13 @@
 members = [".", "ingest"]
 default-members = [".", "ingest"]
 
+# The one version of both crates; a release tag must match it.
+[workspace.package]
+version = "0.2.3"
+
 [package]
 name = "ninja-monitor"
-version = "0.2.3"
+version.workspace = true
 edition = "2024"
 rust-version = "1.88"
 description = "Lightweight per-service CPU, memory and disk monitor for a single Linux VPS"

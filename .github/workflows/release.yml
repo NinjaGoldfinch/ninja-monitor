@@ -47,16 +47,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the tag matches both Cargo.toml files
-        run: |
-          for manifest in Cargo.toml ingest/Cargo.toml; do
-            version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$manifest" | head -n 1)
-            if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-              echo "::error::tag $GITHUB_REF_NAME does not match $manifest version $version"
-              exit 1
-            fi
-          done
-
       # The self-hosted runner has musl-tools already and no sudo.
       - name: Install musl-tools
         if: runner.environment == 'github-hosted'
@@ -68,6 +58,29 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --target "$TARGET"
           rustup default stable
+
+      # The version is kept once, in [workspace.package]. Cargo is also asked
+      # what each crate really has, so a crate that gets a version line of its
+      # own cannot be released under another crate's tag.
+      - name: Check the tag matches the workspace version
+        run: |
+          want=${GITHUB_REF_NAME#v}
+          version=$(sed -n '/^\[workspace\.package\]$/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          if [ "$version" != "$want" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml [workspace.package] version $version"
+            exit 1
+          fi
+          if ! metadata=$(cargo metadata --locked --no-deps --format-version 1); then
+            echo "::error::cargo metadata could not read the workspace"
+            exit 1
+          fi
+          for crate in ninja-monitor ninja-ingest; do
+            version=$(jq -r --arg name "$crate" '.packages[] | select(.name == $name) | .version' <<<"$metadata")
+            if [ "$version" != "$want" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match $crate version $version"
+              exit 1
+            fi
+          done
 
       - name: Build
         run: cargo build --release --locked --workspace --target "$TARGET"

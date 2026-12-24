@@ -528,7 +528,8 @@ Every push and pull request runs formatting, clippy and the tests on Linux and
 macOS, plus shellcheck on the scripts
 ([`ci.yml`](.github/workflows/ci.yml)). To publish a release:
 
-1. Bump `version` in `Cargo.toml`, run `cargo build` to update `Cargo.lock`,
+1. Bump `version` under `[workspace.package]` in `Cargo.toml`, the one
+   version line both crates share, run `cargo build` to update `Cargo.lock`,
    and commit.
 2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
 
@@ -536,8 +537,9 @@ macOS, plus shellcheck on the scripts
 builds static binaries for both the agent and ninja-ingest natively on
 x86_64 and ARM runners, smoke-tests them, attests their provenance and
 publishes the release with `SHA256SUMS`. It refuses a tag that does not
-match the version in both `Cargo.toml` files; bump `ingest/Cargo.toml`
-together with the root one.
+match the `[workspace.package]` version, and one that does not match the
+version Cargo reports for each crate, should a crate ever get a version line
+of its own.
 
 Each release then deploys itself to staging (`ngf-mon-syd1`) through
 [`deploy.yml`](.github/workflows/deploy.yml), and
