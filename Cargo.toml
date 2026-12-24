@@ -13,6 +13,9 @@ repository = "https://github.com/NinjaGoldfinch/ninja-monitor"
 readme = "README.md"
 keywords = ["monitoring", "systemd", "cgroup", "discord", "vps"]
 categories = ["command-line-utilities"]
+# The workspace builds two binaries by default; a bare `cargo run` at the root
+# starts the agent. The server is `cargo run -p ninja-ingest`.
+default-run = "ninja-monitor"
 
 [dependencies]
 anyhow = "1.0.104"
